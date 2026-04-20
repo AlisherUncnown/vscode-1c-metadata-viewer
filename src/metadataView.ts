@@ -99,7 +99,7 @@ export class MetadataView {
       if (!fs.existsSync(fileName)) {
         return;
       }
-      vscode.workspace.fs.readFile(this.rootPath.with({ path: fileName }))
+      vscode.workspace.fs.readFile(vscode.Uri.file(fileName))
         .then(configXml => {
           const arrayPaths = [
             'document.columns',
@@ -135,7 +135,7 @@ export class MetadataView {
       if (!fs.existsSync(fileName)) {
         PredefinedDataPanel.show(context.extensionUri, GetMetadataName(metadataName), []);
       } else {
-        vscode.workspace.fs.readFile(this.rootPath.with({ path: fileName }))
+        vscode.workspace.fs.readFile(vscode.Uri.file(fileName))
           .then(configXml => {
             const arrayPaths = [
               'PredefinedData.Item.ChildItems.Item',
@@ -169,7 +169,7 @@ export class MetadataView {
         return;
       }
 
-      vscode.workspace.fs.readFile(this.rootPath.with({ path: fileName }))
+      vscode.workspace.fs.readFile(vscode.Uri.file(fileName))
           .then(configXml => {
             const parser = new XMLParser({
               ignoreAttributes : false,
@@ -225,7 +225,7 @@ export class MetadataView {
   // Открытие свойств конфигурации
   private openMetadataProperties(context: vscode.ExtensionContext, item: TreeItem): void {
     if (this.rootPath) {
-      vscode.workspace.fs.readFile(this.rootPath.with({ path: posix.join(item.path!, 'Configuration.xml') }))
+      vscode.workspace.fs.readFile(vscode.Uri.file(posix.join(item.path!, 'Configuration.xml')))
         .then(configXml => {
           const arrayPaths = [
             'MetaDataObject.Configuration.Properties.UsePurposes.v8:Value',
@@ -332,7 +332,8 @@ export class MetadataView {
 
     if (this.rootPath) {
       if (element.configType === 'xml') {
-        vscode.workspace.fs.readFile(this.rootPath.with({ path: posix.join(element.id, 'ConfigDumpInfo.xml') }))
+        const dumpPath = posix.join(element.id, 'ConfigDumpInfo.xml');
+        vscode.workspace.fs.readFile(vscode.Uri.file(dumpPath))
           .then(configXml => {
             const arrayPaths = [
               'ConfigDumpInfo.ConfigVersions.Metadata.Metadata',
@@ -390,10 +391,13 @@ export class MetadataView {
             }
 
             this.dataProvider?.update();
+          }, (err) => {
+            console.error('metadataViewer: failed to read/parse ConfigDumpInfo.xml at', dumpPath, err);
+            vscode.window.showErrorMessage(`1C Metadata Viewer: не удалось прочитать ${dumpPath}: ${(err as Error)?.message ?? err}`);
           });
       } else {
-        const edt = new Edt(this.rootPath.with({ path: posix.join(
-          element.id, 'Configuration', 'Configuration.mdo') }), this.dataProvider!);
+        const edt = new Edt(vscode.Uri.file(posix.join(
+          element.id, 'Configuration', 'Configuration.mdo')), this.dataProvider!);
         edt.createTreeElements(element, this.subsystemFilter.find((sf) => sf.id === element.id)?.objects ?? []);
       }
     }
@@ -443,7 +447,7 @@ function LoadAndParseConfigurationXml(uri: vscode.Uri, dataProvider: NodeWithIdT
       xmlPath = posix.join(fc, 'Configuration', 'Configuration.mdo');
     }
 
-    vscode.workspace.fs.readFile(uri.with({ path: xmlPath }))
+    vscode.workspace.fs.readFile(vscode.Uri.file(xmlPath))
       .then(configXml => {
         const parser = new XMLParser({
           ignoreAttributes: false,
@@ -1028,7 +1032,7 @@ function CollectSubsystemContent(rootPath: vscode.Uri, treeItemPath: string): st
 
   const path = treeItemPath + '.xml';
 
-  vscode.workspace.fs.readFile(rootPath.with({ path }))
+  vscode.workspace.fs.readFile(vscode.Uri.file(path))
     .then(configXml => {
       const parser = new XMLParser({
         ignoreAttributes : false,
